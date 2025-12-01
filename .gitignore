@@ -1,0 +1,19 @@
+# Python cache and venv
+__pycache__/
+*.pyc
+venv/
+
+# Docker cache and DB data
+pgdata/
+docker-compose.yml.orig
+
+# ML Model Cache
+.cache/
+.local/
+.config/
+
+# Logs
+*.log
+
+# Environment/Secrets
+.env

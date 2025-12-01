@@ -1,0 +1,58 @@
+# Dockerfile.backend
+# --- ЭТАП 1: СБОРКА (Установка зависимостей с компиляцией) ---
+FROM python:3.11-slim as builder
+
+# Установка Build Dependencies
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+    build-essential \ 
+    libpq-dev \
+    gfortran \
+    && rm -rf /var/lib/apt/lists/*
+
+# Создаем директорию проекта и копируем зависимости
+WORKDIR /install
+
+# Копируем только то, что нужно для установки зависимостей
+COPY requirements.txt .
+
+# Устанавливаем зависимости, ПРИНУДИТЕЛЬНО ИСПОЛЬЗУЯ CPU-ИНДЕКС
+# Это гарантирует быструю установку CPU-версии PyTorch
+RUN pip install --no-cache-dir -r requirements.txt \
+    --extra-index-url https://download.pytorch.org/whl/cpu
+# --- ЭТАП 2: ФИНАЛЬНЫЙ ОБРАЗ (Запуск) ---
+FROM python:3.11-slim
+
+# Установка Runtime Dependencies:
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+    libpq5 \
+    postgresql-client \
+    g++ \
+    && rm -rf /var/lib/apt/lists/*
+
+# Устанавливаем переменные окружения
+ENV PYTHONUNBUFFERED 1
+ENV MODEL_NAME=google/embeddinggemma-300m
+
+# Создаем директорию проекта
+WORKDIR /app
+
+# Копируем установленные зависимости из этапа 'builder'
+COPY --from=builder /usr/local/lib/python3.11/site-packages /usr/local/lib/python3.11/site-packages
+COPY --from=builder /usr/local/bin /usr/local/bin
+
+# Копируем файлы проекта
+COPY config.py .
+COPY vndb_api.py .
+COPY main.py .
+COPY data_loader.py .
+COPY vn_data.json .
+COPY create_tables.sql .
+COPY backend_entrypoint.sh .
+RUN chmod +x backend_entrypoint.sh
+
+# Определение команды запуска (FastAPI)
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+EXPOSE 8000

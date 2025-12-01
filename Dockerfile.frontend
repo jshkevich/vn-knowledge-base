@@ -1,0 +1,18 @@
+# Dockerfile.frontend
+FROM python:3.11-slim
+
+# Устанавливаем зависимости
+WORKDIR /app
+COPY requirements.txt .
+
+# Устанавливаем только необходимые для Streamlit зависимости
+RUN pip install --no-cache-dir streamlit requests
+
+# Копируем файл приложения
+COPY app_streamlit.py .
+
+# Определяем команду запуска (Streamlit)
+CMD ["streamlit", "run", "app_streamlit.py", "--server.port", "8081", "--server.enableCORS", "true"]
+
+# Открываем порт
+EXPOSE 8081

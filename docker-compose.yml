@@ -1,0 +1,52 @@
+# docker-compose.yml
+services:
+  # 1. СЕРВИС БАЗЫ ДАННЫХ (db)
+  db:
+    image: ankane/pgvector:latest
+    container_name: vn_db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: mysecretpassword
+      POSTGRES_DB: postgres
+    volumes:
+      - ./pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  # 2. СЕРВИС БЭКЕНДА (backend)
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: vn_backend
+    restart: always
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: postgres
+      DB_USER: postgres
+      DB_PASSWORD: mysecretpassword
+      PGPASSWORD: mysecretpassword
+      VNDB_API_TOKEN: "7s9y-yf9mj-6zyjn-8jif-3pmzo-hzft8-hgqe"
+      HUGGING_FACE_HUB_TOKEN: ${HUGGING_FACE_HUB_TOKEN}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_started
+    entrypoint: ["bash", "-c", "sleep 5 && /app/backend_entrypoint.sh"]
+    volumes:
+      - ./create_tables.sql:/app/create_tables.sql
+
+  # 3. СЕРВИС ФРОНТЕНДА (frontend)
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: vn_frontend
+    restart: always
+    ports:
+      - "8081:8081"
+    depends_on:
+      - backend

@@ -1,0 +1,19 @@
+# FastAPI + Uvicorn
+fastapi
+uvicorn[standard]
+pydantic
+
+# LLM + Embedding
+sentence-transformers
+torch
+
+# Database
+psycopg2-binary
+pgvector
+
+# VNDB Parsing
+requests
+beautifulsoup4
+
+# Frontend
+streamlit
